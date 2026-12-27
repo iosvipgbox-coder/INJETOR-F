@@ -284,11 +284,12 @@ enum DevicePatchService {
     
     private static func shouldUseRemoteRoute() -> Bool {
         let version = AppInfo.versionTuple
-        
-        if version.major >= 27 {
-            return true
-        }
-        
+
+        // iOS 27 uses the app-owned worse_query route on the same iPhone.
+        // Do not force AirLift/RemotePairing here: that path requires an
+        // external pairable host and cannot be completed by the client alone.
+        if version.major >= 27 { return false }
+
         return requiresAirLiftForCurrentDevice
     }
 

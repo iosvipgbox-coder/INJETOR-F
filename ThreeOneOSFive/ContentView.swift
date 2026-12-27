@@ -480,7 +480,9 @@ struct ContentView: View {
                         acquireKeyCard.padding(.top, 12)
                         socialLinksSection.padding(.top, 16)
                         devicePanel.padding(.top, 16)
-                        airLiftSetupCard.padding(.top, 16)
+                        if !WorseQueryAccess.isRequired {
+                            airLiftSetupCard.padding(.top, 16)
+                        }
                         if patchStore.isLoading {
                             HStack(spacing: 8) {
                                 ProgressView().tint(AppTheme.secondaryAccent)
