@@ -344,6 +344,7 @@ struct ContentView: View {
     @State private var showLicenseLogoutConfirmation = false
     @StateObject private var patchStore = PatchProjectStore.shared
     @StateObject private var onlineCatalog = PatchCatalogStore.shared
+    @StateObject private var airLiftPairingController = AirLiftPairingController.shared
     @State private var patchOperationBusy = false
     @State private var pairingRecoveryBusy = false
     @State private var fileAccessMessage: String?
@@ -478,6 +479,7 @@ struct ContentView: View {
                         acquireKeyCard.padding(.top, 12)
                         socialLinksSection.padding(.top, 16)
                         devicePanel.padding(.top, 16)
+                        airLiftSetupCard.padding(.top, 16)
                         if patchStore.isLoading {
                             HStack(spacing: 8) {
                                 ProgressView().tint(AppTheme.secondaryAccent)
@@ -548,6 +550,145 @@ struct ContentView: View {
         .padding(14)
         .background(AppTheme.panelGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.rgbRed.opacity(0.52), lineWidth: 0.9))
+    }
+
+    private var airLiftSetupCard: some View {
+        let controller = airLiftPairingController
+        let hasPairing = AirLiftPairingStore.shared.hasPairingFile
+        let isReady = controller.step == .readyToUse && hasPairing
+
+        return VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 9) {
+                Image(systemName: isReady ? "checkmark.shield.fill" : "lock.shield.fill")
+                    .font(.system(size: 16, weight: .black))
+                    .foregroundStyle(isReady ? AppTheme.rgbGreen : AppTheme.secondaryAccent)
+                    .frame(width: 34, height: 34)
+                    .background((isReady ? AppTheme.rgbGreen : AppTheme.secondaryAccent).opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(isReady ? "CONEXÃO DO DISPOSITIVO ATIVA" : "CONFIGURAR CONEXÃO DO DISPOSITIVO")
+                        .font(.system(size: 11, weight: .black, design: .monospaced))
+                        .tracking(0.6)
+                        .foregroundStyle(.white)
+                    Text("Túnel seguro e emparelhamento para ativar os patches")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+                Spacer(minLength: 0)
+            }
+
+            if isReady {
+                Text("Este iPhone já está emparelhado e pronto para usar o patch.")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(AppTheme.rgbGreen.opacity(0.92))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Ainda não está emparelhado? Toque abaixo e siga as instruções. O app abrirá o LocalDevVPN quando necessário.")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if !controller.statusMessage.isEmpty {
+                Text(controller.statusMessage)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.86))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let errorMessage = controller.errorMessage {
+                Text(errorMessage)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppTheme.rgbRed.opacity(0.95))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if !controller.pin.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("PIN DE PAREAMENTO")
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .foregroundStyle(AppTheme.secondaryAccent)
+                    Text(controller.pin)
+                        .font(.system(size: 24, weight: .black, design: .monospaced))
+                        .tracking(3)
+                        .foregroundStyle(.white)
+                    Text("Digite este PIN na tela do Modo do Desenvolvedor em Ajustes do iPhone.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.58))
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+
+            Button {
+                airLiftSetupAction()
+            } label: {
+                HStack(spacing: 8) {
+                    if controller.isWorking {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: airLiftSetupButtonIcon)
+                    }
+                    Text(airLiftSetupButtonTitle)
+                        .font(.system(size: 12, weight: .black, design: .rounded))
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(isReady ? AppTheme.rgbGreen : AppTheme.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(controller.isWorking || controller.step == .directPairing)
+        }
+        .padding(14)
+        .background(AppTheme.panelGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke((isReady ? AppTheme.rgbGreen : AppTheme.secondaryAccent).opacity(0.52), lineWidth: 0.9))
+    }
+
+    private var airLiftSetupButtonTitle: String {
+        switch airLiftPairingController.step {
+        case .wifiRequired, .failed: return "COMEÇAR CONFIGURAÇÃO"
+        case .downloadVPN: return "ABRIR LOCALDEVVPN"
+        case .tunnelRequired, .testing: return "CONFIRMAR TÚNEL SEGURO"
+        case .tunnelReady: return "CONTINUAR PARA EMPARELHAR"
+        case .pairingRequired:
+            return AirLiftTransport.detectVPNInterface() == nil ? "ATIVAR TÚNEL SEGURO" : "EMPARELHAR ESTE IPHONE"
+        case .directPairing: return "AGUARDANDO EMPARELHAMENTO…"
+        case .pairingCompleted: return "FINALIZAR CONFIGURAÇÃO"
+        case .readyToUse: return "VERIFICAR CONEXÃO"
+        }
+    }
+
+    private var airLiftSetupButtonIcon: String {
+        switch airLiftPairingController.step {
+        case .pairingRequired where AirLiftTransport.detectVPNInterface() != nil: return "iphone.and.arrow.forward"
+        case .readyToUse: return "arrow.clockwise"
+        case .tunnelRequired, .testing: return "checkmark.shield"
+        default: return "arrow.right.circle.fill"
+        }
+    }
+
+    private func airLiftSetupAction() {
+        switch airLiftPairingController.step {
+        case .wifiRequired, .failed:
+            airLiftPairingController.prepareForManualPairing()
+            airLiftPairingController.openLocalDevVPN()
+        case .downloadVPN:
+            airLiftPairingController.openLocalDevVPN()
+        case .tunnelRequired, .testing:
+            airLiftPairingController.verifyTunnel()
+        case .tunnelReady, .pairingCompleted:
+            airLiftPairingController.advance()
+        case .pairingRequired:
+            if AirLiftTransport.detectVPNInterface() == nil {
+                airLiftPairingController.openLocalDevVPN()
+            } else {
+                airLiftPairingController.startPairingFromSettings()
+            }
+        case .directPairing:
+            break
+        case .readyToUse:
+            airLiftPairingController.verifyTunnel()
+        }
     }
 
     private var bottomNavigation: some View {
