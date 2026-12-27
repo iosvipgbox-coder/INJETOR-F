@@ -210,7 +210,7 @@ final class AirLiftTransport: ObservableObject {
             return false
         }
 
-        var pinCString: UnsafeMutablePointer<CChar>? = pin?.withCString { strdup($0) }
+        let pinCString: UnsafeMutablePointer<CChar>? = pin?.withCString { strdup($0) }
         if pin != nil && pinCString == nil {
             state = .failed("Não foi possível preparar o PIN.")
             error = "Falha ao preparar PIN."

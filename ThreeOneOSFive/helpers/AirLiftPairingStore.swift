@@ -101,7 +101,7 @@ final class AirLiftPairingStore {
         
         // NOVO: Verifica se o fingerprint mudou
         if let currentFingerprint = loadPairingFingerprint(),
-           !currentFingerprint.equals(Data(SHA256.hash(data: data))) {
+           currentFingerprint != Data(SHA256.hash(data: data)) {
             log("airlift: pairing file fingerprint mismatch. File may have been modified.")
             // Não falha o load, mas loga para diagnóstico
         }
@@ -176,7 +176,7 @@ final class AirLiftPairingStore {
             diagnostic["pairing_file_size"] = data.count
             diagnostic["pairing_file_valid"] = validatePairingFile(data)
             if let fingerprint = loadPairingFingerprint() {
-                diagnostic["fingerprint_matches"] = fingerprint.equals(Data(SHA256.hash(data: data)))
+                diagnostic["fingerprint_matches"] = fingerprint == Data(SHA256.hash(data: data))
             } else {
                 diagnostic["fingerprint_matches"] = false
             }
