@@ -119,7 +119,8 @@ final class AirLiftPairingController: ObservableObject {
     func openLocalDevVPN() {
         errorMessage = nil
         guard isLocalDevVPNInstalled else {
-            statusMessage = "Instale e ative o LocalDevVPN; depois volte para emparelhar."
+            errorMessage = "LocalDevVPN não encontrado neste iPhone. Instale o aplicativo do túnel e toque novamente em Configurar conexão."
+            statusMessage = "Nenhuma tela foi aberta porque o LocalDevVPN não está instalado ou não está disponível."
             return
         }
 

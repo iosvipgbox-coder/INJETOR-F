@@ -347,6 +347,7 @@ struct ContentView: View {
     @StateObject private var airLiftPairingController = AirLiftPairingController.shared
     @State private var patchOperationBusy = false
     @State private var pairingRecoveryBusy = false
+    @State private var waitingForLocalDevVPNReturn = false
     @State private var fileAccessMessage: String?
     @State private var fileAccessChecking = false
     @State private var resetInProgress = false
@@ -588,6 +589,15 @@ struct ContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if controller.step == .directPairing {
+                Text("O serviço já foi iniciado. Agora abra Ajustes do iPhone → Privacidade e Segurança → Modo do Desenvolvedor → Pair with \(controller.pairingHostDisplayName). Digite o PIN quando ele aparecer e mantenha este app aberto.")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(AppTheme.newYearGold)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(10)
+                    .background(AppTheme.newYearGold.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+
             if !controller.statusMessage.isEmpty {
                 Text(controller.statusMessage)
                     .font(.system(size: 11, weight: .semibold))
@@ -671,8 +681,10 @@ struct ContentView: View {
         switch airLiftPairingController.step {
         case .wifiRequired, .failed:
             airLiftPairingController.prepareForManualPairing()
+            waitingForLocalDevVPNReturn = true
             airLiftPairingController.openLocalDevVPN()
         case .downloadVPN:
+            waitingForLocalDevVPNReturn = true
             airLiftPairingController.openLocalDevVPN()
         case .tunnelRequired, .testing:
             airLiftPairingController.verifyTunnel()
@@ -680,6 +692,7 @@ struct ContentView: View {
             airLiftPairingController.advance()
         case .pairingRequired:
             if AirLiftTransport.detectVPNInterface() == nil {
+                waitingForLocalDevVPNReturn = true
                 airLiftPairingController.openLocalDevVPN()
             } else {
                 airLiftPairingController.startPairingFromSettings()
@@ -847,6 +860,10 @@ struct ContentView: View {
             }
             guard phase == .active, !patchOperationBusy else { return }
             BackgroundTaskKeeper.shared.appWillEnterForeground()
+            if waitingForLocalDevVPNReturn {
+                waitingForLocalDevVPNReturn = false
+                airLiftPairingController.localDevVPNDidReturn()
+            }
             reconnectSavedAirLiftIfNeeded()
             recoverExpiredTemporaryPatchIfNeeded()
             self.patchStore.reload()
