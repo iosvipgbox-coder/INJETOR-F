@@ -388,7 +388,7 @@ final class AirLiftPairingController: ObservableObject {
                 continuedTask.setTaskCompleted(success: false)
                 return
             }
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [self] in
                 self.continuedProcessingTask = continuedTask
                 continuedTask.progress.totalUnitCount = 100
                 continuedTask.progress.completedUnitCount = 10

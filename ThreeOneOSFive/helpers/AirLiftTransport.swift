@@ -851,7 +851,7 @@ final class AirLiftTransport: ObservableObject {
     // MARK: - Heartbeat / keepalive
 
     private func startHeartbeatAndKeepAlive() {
-        WiFiConnectionMonitor.shared.start { [weak self] path in
+        WiFiConnectionMonitor.shared.start { path in
             if path.status != .satisfied {
                 log("airlift: network path lost during session; tunnel may be stale")
             }
