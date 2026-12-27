@@ -120,7 +120,9 @@ private final class NavigationUnreadStore: ObservableObject {
     private var privateMessageFetches = Set<String>()
     init() {
         _ = ChatLocalHistoryPolicy.installationCutoff()
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        Task {
+            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        }
         for page in [4, 5, 7] {
             seen[page] = Set(UserDefaults.standard.stringArray(forKey: "nav.seen.\(page)") ?? [])
             if UserDefaults.standard.bool(forKey: "nav.unreadBaseline.initialized.\(page)") {

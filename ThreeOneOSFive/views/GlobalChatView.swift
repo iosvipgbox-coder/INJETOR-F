@@ -191,7 +191,9 @@ enum ChatLocalHistoryPolicy {
     }
     func start() {
         unread = 0
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        Task {
+            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        }
         timer?.cancel()
         timer = Task { while !Task.isCancelled { await poll(); try? await Task.sleep(nanoseconds: 2_000_000_000) } }
     }
@@ -1151,7 +1153,7 @@ struct ConversationCenterView: View {
             Text("A conversa e as mensagens salvas neste aparelho serão removidas.")
         }
         .task {
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
             await store.refresh()
             store.start()
             globalBadge.start()

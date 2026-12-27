@@ -251,14 +251,16 @@ final class AirLiftPairingController: ObservableObject {
     }
 
     private func requestPairingNotificationAuthorization(completion: @escaping () -> Void) {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, error in
-            if let error {
+        Task { @MainActor in
+            do {
+                let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                if !granted {
+                    log("airlift: PIN notifications disabled; user can return to the app to read the PIN")
+                }
+            } catch {
                 log("airlift: notification permission request failed: \(error.localizedDescription)")
             }
-            if !granted {
-                log("airlift: PIN notifications disabled; user can return to the app to read the PIN")
-            }
-            DispatchQueue.main.async(execute: completion)
+            completion()
         }
     }
 
@@ -395,7 +397,7 @@ final class AirLiftPairingController: ObservableObject {
                     subtitle: "Mantendo o serviço de pairing ativo"
                 )
                 continuedTask.expirationHandler = { [weak self] in
-                    DispatchQueue.main.async { [weak self] in self?.handleContinuedTaskExpiration() }
+                    DispatchQueue.main.async { [self] in self?.handleContinuedTaskExpiration() }
                 }
                 self.endLegacyBackgroundTask()
                 self.startPairingHost()
