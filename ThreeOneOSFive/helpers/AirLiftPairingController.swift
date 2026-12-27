@@ -396,8 +396,8 @@ final class AirLiftPairingController: ObservableObject {
                     "Pareamento do dispositivo",
                     subtitle: "Mantendo o serviço de pairing ativo"
                 )
-                continuedTask.expirationHandler = { [weak self] in
-                    DispatchQueue.main.async { [self] in self?.handleContinuedTaskExpiration() }
+                continuedTask.expirationHandler = { [self] in
+                    DispatchQueue.main.async { [self] in self.handleContinuedTaskExpiration() }
                 }
                 self.endLegacyBackgroundTask()
                 self.startPairingHost()
